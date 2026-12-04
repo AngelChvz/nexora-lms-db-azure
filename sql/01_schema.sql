@@ -12,6 +12,7 @@ CREATE TABLE usuario (
     estado          NVARCHAR(20)  NOT NULL,
     telefono        NVARCHAR(30)  NULL,
     cargo           NVARCHAR(120) NULL,
+    sexo            NVARCHAR(20)  NULL,
     creado_en       DATETIME2     NOT NULL CONSTRAINT df_usuario_creado DEFAULT SYSDATETIME(),
     actualizado_en  DATETIME2     NULL,
     CONSTRAINT pk_usuario PRIMARY KEY (id),

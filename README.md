@@ -8,7 +8,7 @@ scripts SQL reproducibles y migraciones **Flyway**.
 - **Servidor:** `srv-nexora-lms-oq18bd.database.windows.net`
 - **Base de datos:** `nexora_lms`
 - **Motor:** SQL Server / Azure SQL Database
-- **Migraciones:** Flyway (`V1` a `V4`)
+- **Migraciones:** Flyway (`V1` a `V5`)
 
 ## Diagramas
 
@@ -95,11 +95,12 @@ El esquema tiene **15 tablas**, **21 claves foráneas**, **19 índices no PK** y
 | `sql/01_schema.sql` | Tablas, PK, FK, UNIQUE, defaults e índices base |
 | `sql/02_seed.sql` | Datos demo (usuarios, cursos, contenido, entregas, notas, avisos) |
 | `sql/03_timestamps.sql` | Columnas de auditoría temporal en `pregunta`, `opcion` y `respuesta` |
+| `sql/04_usuario_sexo.sql` | Columna `sexo` en `usuario` y clasificación de los usuarios demo |
 
 Orden de ejecución:
 
 ```text
-01_schema.sql → 02_seed.sql → 03_timestamps.sql
+01_schema.sql → 02_seed.sql → 03_timestamps.sql → 04_usuario_sexo.sql
 ```
 
 En Azure SQL Database la base ya existe, por lo que se ejecutan directamente sobre
@@ -112,6 +113,7 @@ Ejemplo con `sqlcmd`:
 sqlcmd -S srv-nexora-lms-oq18bd.database.windows.net -d nexora_lms -U <usuario> -P <contraseña> -N -C -b -f 65001 -i sql\01_schema.sql
 sqlcmd -S srv-nexora-lms-oq18bd.database.windows.net -d nexora_lms -U <usuario> -P <contraseña> -N -C -b -f 65001 -i sql\02_seed.sql
 sqlcmd -S srv-nexora-lms-oq18bd.database.windows.net -d nexora_lms -U <usuario> -P <contraseña> -N -C -b -f 65001 -i sql\03_timestamps.sql
+sqlcmd -S srv-nexora-lms-oq18bd.database.windows.net -d nexora_lms -U <usuario> -P <contraseña> -N -C -b -f 65001 -i sql\04_usuario_sexo.sql
 ```
 
 ### Migraciones Flyway (`flyway/`)
@@ -124,10 +126,11 @@ Son las migraciones reales que aplica la aplicación al arrancar (perfil `azure`
 | `flyway/V2__seed.sql` | Datos demo iniciales |
 | `flyway/V3__timestamps_preguntas.sql` | Timestamps en `pregunta`, `opcion` y `respuesta` |
 | `flyway/V4__expanded_demo_data.sql` | Datos demo expandidos y columnas `metodo_evaluacion` / `nota_minima` |
+| `flyway/V5__usuario_sexo.sql` | Columna `sexo` en `usuario` y clasificación de los usuarios demo |
 
 En Azure la línea base de Flyway está en `V3` (`baseline-on-migrate: true`,
-`baseline-version: 3`), por lo que solo se aplica `V4__expanded_demo_data.sql`
-sobre la base existente.
+`baseline-version: 3`), por lo que se aplican `V4__expanded_demo_data.sql` y
+`V5__usuario_sexo.sql` sobre la base existente.
 
 ## Despliegue en Azure
 
@@ -166,6 +169,8 @@ repositorio; los usuarios demo del seed usan hashes BCrypt.
   intencionales para conservar el dato histórico aunque el usuario cambie de nombre.
 - Los estados (`rol`, `estado`, `tipo`) se controlan con enums en la aplicación; el
   esquema los almacena como `NVARCHAR(20/30)`.
+- `usuario.sexo` (`MASCULINO`, `FEMENINO`, `NO_ESPECIFICADO`) se usa para mostrar
+  el avatar correspondiente (persona / mujer) en la interfaz.
 
 ## Verificación
 
@@ -190,11 +195,13 @@ nexora-lms-db-azure/
 │   ├── V1__schema.sql
 │   ├── V2__seed.sql
 │   ├── V3__timestamps_preguntas.sql
-│   └── V4__expanded_demo_data.sql
+│   ├── V4__expanded_demo_data.sql
+│   └── V5__usuario_sexo.sql
 └── sql/
     ├── 01_schema.sql
     ├── 02_seed.sql
-    └── 03_timestamps.sql
+    ├── 03_timestamps.sql
+    └── 04_usuario_sexo.sql
 ```
 
 ---
